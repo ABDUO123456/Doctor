@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حجز مواعيد الطبيب — ولاية الشلف</title>
+
+  <!-- الخطوط -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <!-- Leaflet للخريطة -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- ملف الأنماط -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- =============================================
+     HEADER — الهيدر والتابات
+     ============================================= -->
+<header>
+  <h1>🏥 حجز مواعيد الطبيب</h1>
+  <p>ولاية الشلف — الجزائر</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchMainTab('patient', this)">
+      🧑‍⚕️ للمرضى
+    </button>
+    <button class="tab" onclick="switchMainTab('doctor', this)">
+      👨‍⚕️ تسجيل طبيب
+    </button>
+  </div>
+</header>
+
+<!-- =============================================
+     STEPS BAR — شريط الخطوات
+     ============================================= -->
+<div id="stepsBar">
+  <div class="steps">
+    <div class="step active" id="step1">
+      <div class="step-num">1</div>
+      <div class="step-label">التخصص</div>
+    </div>
+    <div class="step-line" id="line1"></div>
+
+    <div class="step" id="step2">
+      <div class="step-num">2</div>
+      <div class="step-label">الطبيب</div>
+    </div>
+    <div class="step-line" id="line2"></div>
+
+    <div class="step" id="step3">
+      <div class="step-num">3</div>
+      <div class="step-label">الموعد</div>
+    </div>
+    <div class="step-line" id="line3"></div>
+
+    <div class="step" id="step4">
+      <div class="step-num">4</div>
+      <div class="step-label">بياناتك</div>
+    </div>
+    <div class="step-line" id="line4"></div>
+
+    <div class="step" id="step5">
+      <div class="step-num">5</div>
+      <div class="step-label">تأكيد</div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================================
+     MAIN — المحتوى الرئيسي
+     ============================================= -->
+<main>
+
+  <!-- بطاقة دعوة تسجيل الطبيب -->
+  <div id="doctorCTA" style="display:none">
+    <div class="doctor-cta">
+      <div class="cta-header">
+        <div class="cta-icon">🏥</div>
+        <h2>سجّل عيادتك على المنصة</h2>
+        <p>انضم إلى شبكة أطباء الشلف<br>واستقبل حجوزات المرضى إلكترونياً</p>
+      </div>
+      <div class="cta-body">
+        <div class="cta-features">
+          <div class="cta-feature"><div>📅</div><span>إدارة المواعيد</span></div>
+          <div class="cta-feature"><div>🗺️</div><span>موقعك على الخريطة</span></div>
+          <div class="cta-feature"><div>🔢</div><span>نظام الدور</span></div>
+          <div class="cta-feature"><div>📊</div><span>إحصائيات</span></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:14px;font-size:15px"
+                onclick="openRegModal()">
+          📝 سجّل الآن — مجاناً
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── الخطوة 1: التخصص ── -->
+  <div class="panel active" id="p1">
+    <div class="panel-title"><em>🏥</em> اختر التخصص الطبي</div>
+    <div class="specialty-grid" id="specialtyGrid"></div>
+    <div class="btn-actions">
+      <button class="btn btn-primary" id="btnStep1" disabled onclick="goToStep(2)">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- ── الخطوة 2: الطبيب ── -->
+  <div class="panel" id="p2">
+    <div class="panel-title"><em>👨‍⚕️</em> اختر طبيبك</div>
+    <div class="info-box">⚠️ المواعيد المتاحة تخص مرافق الصحة في دائرة الشلف وضواحيها.</div>
+    <div class="doctor-grid" id="doctorGrid"></div>
+    <div id="doctorMap"></div>
+    <div class="btn-actions">
+      <button class="btn btn-secondary" onclick="goToStep(1)">→ السابق</button>
+      <button class="btn btn-primary" id="btnStep2" disabled onclick="goToStep(3)">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- ── الخطوة 3: التاريخ والوقت ── -->
+  <div class="panel" id="p3">
+    <div class="panel-title"><em>📅</em> اختر التاريخ والوقت</div>
+
+    <div class="calendar">
+      <div class="calendar-header">
+        <button class="cal-nav" onclick="changeMonth(-1)">→</button>
+        <h3 id="calendarTitle"></h3>
+        <button class="cal-nav" onclick="changeMonth(1)">←</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="panel-title" style="font-size:15px;margin-bottom:12px"><em>🕐</em> اختر الوقت</div>
+    <div class="time-slots" id="timeSlots"></div>
+
+    <!-- متابعة الدور -->
+    <div class="queue-tracker" id="queueTracker">
+      <div class="queue-header">
+        🔢 مراقبة الدور في الوقت الحقيقي
+        <div class="live-badge">مباشر</div>
+      </div>
+      <div class="queue-stats">
+        <div class="queue-stat">
+          <div class="queue-stat-val color-green" id="queueCurrent">-</div>
+          <div class="queue-stat-label">الدور الحالي</div>
+        </div>
+        <div class="queue-stat">
+          <div class="queue-stat-val color-orange" id="queueMine">-</div>
+          <div class="queue-stat-label">رقمك في الدور</div>
+        </div>
+        <div class="queue-stat">
+          <div class="queue-stat-val" style="color:#1a73e8" id="queueWait">-</div>
+          <div class="queue-stat-label">وقت الانتظار</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-actions">
+      <button class="btn btn-secondary" onclick="goToStep(2)">→ السابق</button>
+      <button class="btn btn-primary" id="btnStep3" disabled onclick="goToStep(4)">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- ── الخطوة 4: البيانات الشخصية ── -->
+  <div class="panel" id="p4">
+    <div class="panel-title"><em>📝</em> بياناتك الشخصية</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label><span class="req">*</span> الاسم الكامل</label>
+        <input id="patientName" type="text" placeholder="مثال: محمد بن علي" oninput="validatePatientForm()">
+      </div>
+      <div class="form-group">
+        <label><span class="req">*</span> رقم الهاتف</label>
+        <input id="patientPhone" type="tel" placeholder="05XXXXXXXX" oninput="validatePatientForm()">
+      </div>
+      <div class="form-group">
+        <label><span class="req">*</span> العمر</label>
+        <input id="patientAge" type="number" placeholder="35" min="1" max="120" oninput="validatePatientForm()">
+      </div>
+      <div class="form-group">
+        <label>الجنس</label>
+        <select id="patientGender">
+          <option value="">اختر...</option>
+          <option value="ذكر">ذكر</option>
+          <option value="أنثى">أنثى</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>سبب الزيارة (اختياري)</label>
+        <textarea id="patientReason" placeholder="صف أعراضك أو سبب الاستشارة بإيجاز..."></textarea>
+      </div>
+    </div>
+    <div class="btn-actions">
+      <button class="btn btn-secondary" onclick="goToStep(3)">→ السابق</button>
+      <button class="btn btn-primary" id="btnStep4" disabled onclick="goToStep(5)">مراجعة الحجز ←</button>
+    </div>
+  </div>
+
+  <!-- ── الخطوة 5: المراجعة والتأكيد ── -->
+  <div class="panel" id="p5">
+    <div class="panel-title"><em>✅</em> مراجعة وتأكيد الحجز</div>
+    <div class="summary-card">
+      <div class="summary-card-header">
+        <h3>ملخص موعدك</h3>
+        <p>يرجى التحقق من جميع التفاصيل قبل التأكيد</p>
+      </div>
+      <div class="summary-body" id="summaryBody"></div>
+    </div>
+    <div class="btn-actions">
+      <button class="btn btn-secondary" onclick="goToStep(4)">→ تعديل</button>
+      <button class="btn btn-primary" onclick="confirmBooking()">✅ تأكيد الحجز</button>
+    </div>
+  </div>
+
+  <!-- ── شاشة النجاح ── -->
+  <div class="panel" id="pSuccess">
+    <div class="success-container">
+      <div class="success-icon">✓</div>
+      <h2>تم تأكيد موعدك!</h2>
+      <p>استُلم طلب حجزك بنجاح.<br>ستصلك رسالة SMS للتأكيد على رقم هاتفك قريباً.</p>
+      <div class="confirm-code">
+        <p>رمز التأكيد</p>
+        <h2 id="confirmCode"></h2>
+      </div>
+      <div class="success-details" id="successDetails"></div>
+      <button class="btn btn-primary" onclick="resetApp()">🔄 حجز موعد جديد</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- =============================================
+     REGISTER MODAL — نافذة تسجيل الطبيب
+     ============================================= -->
+<div class="modal-overlay" id="regModal" onclick="closeRegModalOnBg(event)">
+  <div class="modal">
+
+    <!-- رأس النافذة -->
+    <div class="modal-header">
+      <div>
+        <h2>🏥 تسجيل طبيب جديد</h2>
+        <p>٣ خطوات بسيطة وستظهر عيادتك للمرضى فوراً</p>
+      </div>
+      <button class="modal-close" onclick="closeRegModal()">✕</button>
+    </div>
+
+    <!-- مؤشر الخطوات -->
+    <div class="reg-steps">
+      <div class="reg-step active" id="regStep1">
+        <div class="reg-step-circle">١</div>
+        <div class="reg-step-label">المعلومات</div>
+      </div>
+      <div class="reg-step" id="regStep2">
+        <div class="reg-step-circle">٢</div>
+        <div class="reg-step-label">العيادة</div>
+      </div>
+      <div class="reg-step" id="regStep3">
+        <div class="reg-step-circle">٣</div>
+        <div class="reg-step-label">أوقات العمل</div>
+      </div>
+    </div>
+
+    <div class="reg-body">
+
+      <!-- الخطوة 1: المعلومات الشخصية -->
+      <div class="reg-panel active" id="regPanel1">
+        <div class="reg-section-title">👤 المعلومات الشخصية</div>
+        <div class="reg-grid">
+          <div class="reg-group">
+            <label><span class="req">*</span> الاسم الأول</label>
+            <input id="rFirstName" type="text" placeholder="أحمد">
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> اسم العائلة</label>
+            <input id="rLastName" type="text" placeholder="بن علي">
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> الجنس</label>
+            <select id="rGender">
+              <option value="">— اختر —</option>
+              <option value="ذكر">ذكر</option>
+              <option value="أنثى">أنثى</option>
+            </select>
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> رقم الهاتف</label>
+            <input id="rPhone" type="tel" placeholder="027 XX XX XX">
+          </div>
+          <div class="reg-group full">
+            <label>البريد الإلكتروني</label>
+            <input id="rEmail" type="email" placeholder="doctor@example.com">
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> كلمة المرور</label>
+            <input id="rPassword" type="password" placeholder="••••••••">
+            <div class="reg-hint">٨ أحرف على الأقل</div>
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> تأكيد كلمة المرور</label>
+            <input id="rPassword2" type="password" placeholder="••••••••">
+          </div>
+        </div>
+        <div class="reg-nav">
+          <button class="reg-btn-next" onclick="regNext(1)">التالي ← معلومات العيادة</button>
+        </div>
+      </div>
+
+      <!-- الخطوة 2: العيادة والتخصص -->
+      <div class="reg-panel" id="regPanel2">
+        <div class="reg-section-title">🏥 العيادة والتخصص</div>
+        <div class="reg-grid">
+          <div class="reg-group full">
+            <label><span class="req">*</span> اسم العيادة</label>
+            <input id="rClinic" type="text" placeholder="Cabinet Dr. ...">
+          </div>
+          <div class="reg-group full">
+            <label><span class="req">*</span> التخصص الطبي</label>
+            <select id="rSpec">
+              <option value="">— اختر —</option>
+              <option>طب عام</option>
+              <option>طب الأسنان</option>
+              <option>طب الأطفال</option>
+              <option>طب القلب والأوعية</option>
+              <option>طب العيون</option>
+              <option>الجراحة العامة</option>
+              <option>طب النساء والتوليد</option>
+              <option>طب الجلدية</option>
+              <option>طب العظام والمفاصل</option>
+              <option>الأنف والأذن والحنجرة</option>
+              <option>طب الأعصاب</option>
+              <option>طب التغذية</option>
+              <option>المسالك البولية</option>
+              <option>الطب النفسي</option>
+              <option>عيادة متعددة التخصصات</option>
+            </select>
+          </div>
+          <div class="reg-group full">
+            <label><span class="req">*</span> العنوان الكامل</label>
+            <input id="rAddress" type="text" placeholder="الشارع، الحي، البلدية، الشلف">
+          </div>
+          <div class="reg-group">
+            <label>خط العرض (Latitude)</label>
+            <input id="rLat" type="number" placeholder="36.XXXX" step="0.0001">
+            <div class="reg-hint">💡 من Google Maps: انقر بزر الأيمن ← نسخ الإحداثيات</div>
+          </div>
+          <div class="reg-group">
+            <label>خط الطول (Longitude)</label>
+            <input id="rLng" type="number" placeholder="1.XXXX" step="0.0001">
+          </div>
+          <div class="reg-group full">
+            <label>وصف مختصر</label>
+            <textarea id="rBio" placeholder="خبرتك وتخصصك بإيجاز..."></textarea>
+          </div>
+        </div>
+        <div class="reg-nav">
+          <button class="reg-btn-back" onclick="regBack(2)">→ رجوع</button>
+          <button class="reg-btn-next" onclick="regNext(2)">التالي ← أوقات العمل</button>
+        </div>
+      </div>
+
+      <!-- الخطوة 3: أوقات العمل -->
+      <div class="reg-panel" id="regPanel3">
+        <div class="reg-section-title">📅 أيام وساعات العمل</div>
+        <div class="reg-group" style="margin-bottom:16px">
+          <label><span class="req">*</span> أيام العمل</label>
+          <div class="days-grid">
+            <div><input class="day-input" type="checkbox" id="dSat" value="السبت">   <label class="day-label" for="dSat">السبت</label></div>
+            <div><input class="day-input" type="checkbox" id="dSun" value="الأحد">   <label class="day-label" for="dSun">الأحد</label></div>
+            <div><input class="day-input" type="checkbox" id="dMon" value="الإثنين"><label class="day-label" for="dMon">الإثنين</label></div>
+            <div><input class="day-input" type="checkbox" id="dTue" value="الثلاثاء"><label class="day-label" for="dTue">الثلاثاء</label></div>
+            <div><input class="day-input" type="checkbox" id="dWed" value="الأربعاء"><label class="day-label" for="dWed">الأربعاء</label></div>
+            <div><input class="day-input" type="checkbox" id="dThu" value="الخميس"> <label class="day-label" for="dThu">الخميس</label></div>
+            <div><input class="day-input" type="checkbox" id="dFri" value="الجمعة"> <label class="day-label" for="dFri">الجمعة</label></div>
+            <div><input class="day-input" type="checkbox" id="d247" value="٢٤/٧">   <label class="day-label" for="d247">٢٤/٧</label></div>
+          </div>
+        </div>
+        <div class="reg-grid">
+          <div class="reg-group">
+            <label><span class="req">*</span> وقت الفتح</label>
+            <input id="rOpenTime" type="time" value="08:00">
+          </div>
+          <div class="reg-group">
+            <label><span class="req">*</span> وقت الإغلاق</label>
+            <input id="rCloseTime" type="time" value="17:00">
+          </div>
+          <div class="reg-group full">
+            <label>ملاحظات إضافية</label>
+            <textarea id="rNotes" placeholder="مثال: استقبال طوارئ، مواقف سيارات..."></textarea>
+          </div>
+        </div>
+        <div class="reg-nav">
+          <button class="reg-btn-back" onclick="regBack(3)">→ رجوع</button>
+          <button class="reg-btn-next" onclick="regSubmit()">✅ إرسال وتسجيل العيادة</button>
+        </div>
+      </div>
+
+      <!-- شاشة نجاح التسجيل -->
+      <div class="reg-success" id="regSuccess">
+        <div class="reg-success-icon">🎉</div>
+        <h2>تم التسجيل بنجاح!</h2>
+        <p>مرحباً بك في منصة طبيبك.<br>عيادتك مرئية الآن للمرضى في الشلف.</p>
+        <div class="reg-success-box" id="regSuccessBox"></div>
+        <button class="reg-btn-next" onclick="closeRegModal()">🏥 إغلاق النافذة</button>
+      </div>
+
+    </div><!-- end reg-body -->
+  </div><!-- end modal -->
+</div><!-- end modal-overlay -->
+
+<!-- ملف الجافاسكريبت -->
+<script src="app.js">
+</script>
+
+</body>
+</html>

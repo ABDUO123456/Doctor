@@ -1,0 +1,67 @@
+🔧 **خطوات نشر Google Apps Script بشكل صحيح**
+
+## 📋 **الخطوات بالتفصيل:**
+
+### 1. **إنشاء Google Sheet جديد**
+- اذهب إلى [sheets.google.com](https://sheets.google.com)
+- انقر "Create new spreadsheet"
+- سمِّه "Doctor Booking System"
+
+### 2. **فتح Apps Script Editor**
+- من القائمة: Extensions > Apps Script
+- سيتم فتح محرر السكريبت في نافذة جديدة
+
+### 3. **نسخ ولصق الكود**
+- امسح كل الكود الموجود
+- انسخ الكود من ملف "Google Apps Script.txt"
+- الصق الكود في المحرر
+
+### 4. **حفظ السكريبت**
+- اضغط على أيقونة الحفظ (💾)
+- أعطِ المشروع اسم: "Doctor Booking API"
+
+### 5. **نشر السكريبت كـ Web App**
+- اضغط على "Deploy" > "New Deployment"
+- اختر "Web app" من القائمة
+- اضغط "Select type"
+
+### 6. **إعدادات النشر المهمة:**
+```
+Description: Doctor Booking API
+Execute as: Me (your email)
+Who has access: Anyone
+```
+
+### 7. **النشر والحصول على الرابط**
+- اضغط "Deploy"
+- قد يطلب منك "Authorize access" - اضغط "Authorize"
+- اختر حساب Google الخاص بك
+- إذا ظهر تحذير "Google hasn't verified this app" اضغط "Advanced" > "Go to [project name] (unsafe)"
+- اضغط "Allow"
+
+### 8. **نسخ الرابط الصحيح**
+- بعد النشر ستحصل على رابط مثل:
+  ```
+  https://script.google.com/macros/s/AKfycbXXXXXXXXXXXXXXXXXXXXXXX/exec
+  ```
+- **انسخ هذا الرابط كاملاً**
+
+### 9. **تحديث الرابط في الكود**
+- افتح ملف `app.js`
+- استبدل الرابط في السطر الأول بالرابط الجديد
+
+## 🚨 **ملاحظات هامة:**
+
+- **لا تستخدم** الرابط الذي يحتوي على `YOUR_SCRIPT_ID`
+- **تأكد** أن الرابط ينتهي بـ `/exec`
+- **تأكد** أن الإعدادات: "Execute as: Me" و "Who has access: Anyone"
+
+## 🧪 **الاختبار:**
+1. افتح الرابط مباشرة في المتصفح
+2. يجب أن يظهر: "Doctor Booking API is running"
+3. اختبر في Console: `testGoogleSheetsConnection()`
+
+## 🔄 **إذا لم يعمل:**
+- تحقق من صلاحيات Google Sheets
+- أعد نشر السكريبت مرة أخرى
+- تأكد من أنك تستخدم الرابط الصحيح

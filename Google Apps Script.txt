@@ -1,0 +1,79 @@
+// Google Apps Script for Doctor Appointment Booking System
+// Instructions:
+// 1. Create a new Google Sheet
+// 2. Go to Extensions > Apps Script
+// 3. Copy and paste this code
+// 4. Save and deploy as web app
+// 5. Set "Execute as: Me" and "Who has access: Anyone"
+
+function doGet(e) {
+  return HtmlService.createHtmlOutput("Doctor Booking API is running");
+}
+
+function doPost(e) {
+  try {
+    const sheetName = e.parameter.sheet || 'Patients';
+    const data = JSON.parse(e.postData.contents);
+    
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(sheetName);
+    
+    // Create sheet if it doesn't exist
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      
+      // Set headers based on data type
+      if (sheetName === 'Patients') {
+        const headers = [
+          'رمز_التأكيد',
+          'اسم_المريض',
+          'هاتف_المريض', 
+          'عمر_المريض',
+          'جنس_المريض',
+          'التخصص',
+          'اسم_الطبيب',
+          'عنوان_العيادة',
+          'تاريخ_الموعد',
+          'وقت_الموعد',
+          'رقم_الدور',
+          'وقت_الانتظار',
+          'سبب_الزيارة',
+          'تاريخ_التسجيل'
+        ];
+        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      } else if (sheetName === 'Doctors') {
+        const headers = [
+          'اسم_الطبيب',
+          'الجنس',
+          'الهاتف',
+          'البريد',
+          'التخصص',
+          'اسم_العيادة',
+          'العنوان',
+          'أيام_العمل',
+          'ساعات_العمل',
+          'حالة_الطلب',
+          'تاريخ_التسجيل'
+        ];
+        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      }
+    }
+    
+    // Add new row with data
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const rowData = headers.map(header => data[header] || '');
+    
+    sheet.appendRow(rowData);
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      message: 'Data saved successfully'
+    })).setMimeType(ContentService.MimeType.JSON);
+    
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
